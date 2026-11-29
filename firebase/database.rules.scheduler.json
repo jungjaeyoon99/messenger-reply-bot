@@ -1,0 +1,63 @@
+{
+  "rules": {
+    "schedules": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && data.child('authorUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['date', 'content'])"
+      }
+    },
+
+    "SchedulerTS": {
+      ".read": "auth != null",
+      "$examId": {
+        ".write": "auth != null",
+        "items": {
+          "$itemId": {
+            ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && data.child('authorUid').val() === auth.uid))"
+          }
+        }
+      }
+    },
+
+    "SchedulerANCM": {
+      ".read": "auth != null",
+      "$noticeId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && data.child('authorUid').val() === auth.uid))"
+      }
+    },
+
+    "log": {
+      ".read": false,
+      "$bucket": {
+        "$id": {
+          ".write": "auth != null"
+        }
+      }
+    },
+
+    "SharedSpacePublic": {
+      ".read": "auth != null",
+      "$postId": {
+        ".write": "auth != null"
+      }
+    },
+
+    "SharedSpacePrivate": {
+      ".read": "auth != null",
+      "$postId": {
+        ".write": "auth != null"
+      }
+    },
+
+    "SharedSpaceIndex": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+
+    "TeacherUID": {
+      ".read": "auth != null",
+      ".write": false
+    }
+  }
+}

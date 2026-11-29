@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>중계중 1-2 학급 자동화</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>📅 중계중 1-2 학급 자동화</h1>
+    <div class="auth-status">
+      <span id="auth-status">로그인 상태 확인 중</span>
+      <button id="btn-login" class="btn-sm btn-login" type="button">로그인</button>
+      <button id="btn-logout" class="btn-sm btn-logout" type="button" hidden>로그아웃</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" id="tab-nav" aria-label="주요 메뉴">
+    <button class="tab-btn active" data-tab="scheduler" type="button">스케줄러</button>
+    <button class="tab-btn" data-tab="server" type="button">Server Status</button>
+    <button class="tab-btn" data-tab="admin" type="button" data-role="admin">관리자 패널</button>
+    <button class="tab-btn" data-tab="messenger" type="button" data-role="admin">메신저 관리자 설정</button>
+    <button class="tab-btn" data-tab="logs" type="button" data-role="admin">Log</button>
+  </nav>
+
+  <main>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <!-- 로그인 -->
+    <section id="login-card" class="card auth-card">
+      <div class="heading">
+        <div><small>ACCOUNT</small><h2>이메일 로그인</h2></div>
+      </div>
+      <p class="muted">학급 계정으로 로그인하면 역할(admin / hrtc / cp)에 따라 사용할 수 있는 기능이 달라집니다.</p>
+      <div class="auth-fields">
+        <label>이메일<input id="login-email" type="email" autocomplete="email" placeholder="example@email.com"></label>
+        <label>비밀번호<input id="login-password" type="password" autocomplete="current-password" minlength="6" placeholder="6자 이상"></label>
+      </div>
+      <div class="actions">
+        <button id="btn-submit-login" type="button">로그인</button>
+        <button id="btn-reset-password" type="button" class="secondary">비밀번호 재설정</button>
+      </div>
+    </section>
+
+    <!-- 탭 1: 스케줄러 -->
+    <section id="tab-scheduler" class="tab-content active">
+      <div class="card">
+        <div class="heading">
+          <div><small>SCHEDULE</small><h2>일정 추가</h2></div>
+          <span id="schedule-role-badge" class="badge-subject">비로그인 (조회 전용)</span>
+        </div>
+        <form id="schedule-form" class="grid" autocomplete="off">
+          <label>날짜<input id="sc-date" type="date" required></label>
+          <label>과목<select id="sc-subject">
+            <option>국어</option><option>영어</option><option>수학</option><option>과학</option>
+            <option>사회</option><option>역사</option><option>기술가정</option><option>음악</option>
+            <option>미술</option><option>체육</option><option>일반</option>
+          </select></label>
+          <label>중요도<select id="sc-priority">
+            <option value="low">낮음</option>
+            <option value="medium" selected>보통</option>
+            <option value="high">높음</option>
+            <option value="crazy">매우 높음</option>
+          </select></label>
+          <label class="wide">제목<input id="sc-content" maxlength="500" placeholder="예: 수학 문제집 20~30번" required></label>
+          <label class="wide">상세 설명<textarea id="sc-description" rows="2" maxlength="2000" placeholder="선택 사항"></textarea></label>
+          <label class="wide">관련 링크<input id="sc-link" type="url" maxlength="1000" placeholder="https://..."></label>
+          <div class="actions wide">
+            <button id="sc-submit" type="submit">등록</button>
+            <button id="sc-cancel-edit" type="button" class="secondary" hidden>편집 취소</button>
+            <span id="sc-edit-hint" class="muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="heading">
+          <div><small>FEED</small><h2>일정 목록</h2></div>
+          <div class="action-buttons">
+            <label class="inline-toggle" id="deleted-toggle-wrap" hidden>
+              <input id="sc-show-deleted" type="checkbox"> 삭제된 일정 보기
+            </label>
+            <button id="sc-reload" type="button" class="btn-toggle">새로고침</button>
+          </div>
+        </div>
+        <div id="schedule-feed" class="feed">
+          <div class="muted center">일정을 불러오는 중입니다…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 탭 2: Server Status -->
+    <section id="tab-server" class="tab-content">
+      <div class="card">
+        <div class="heading">
+          <div><small>DEVICE</small><h2>Server Status</h2></div>
+          <div class="action-buttons">
+            <span id="server-pill" class="status-pill unknown">확인 전</span>
+            <button id="server-refresh" type="button" class="btn-toggle">지금 확인</button>
+          </div>
+        </div>
+        <p id="server-reason" class="muted">공기계의 실제 API 응답을 기준으로 상태를 표시합니다.</p>
+        <dl id="server-grid" class="kv-grid"></dl>
+        <div class="actions">
+          <label class="inline-toggle"><input id="server-auto" type="checkbox" checked> 15초마다 자동 확인</label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="heading"><div><small>RAW</small><h2>API 응답</h2></div></div>
+        <pre id="server-raw" class="raw">아직 확인하지 않았습니다.</pre>
+      </div>
+    </section>
+
+    <!-- 탭 3: 관리자 패널 (admin 전용) -->
+    <section id="tab-admin" class="tab-content" data-role="admin">
+      <div class="card">
+        <div class="heading"><div><small>USERS</small><h2>사용자 제재</h2></div></div>
+        <div class="grid">
+          <label class="wide">대상 UID<input id="admin-uid" placeholder="Firebase Auth UID" autocomplete="off"></label>
+          <label>제재 종류<select id="admin-kind">
+            <option value="timeout">타임아웃</option>
+            <option value="banned">밴</option>
+          </select></label>
+          <label>타임아웃 기간(시간)<input id="admin-hours" type="number" min="1" max="720" value="24"></label>
+          <label class="wide">사유<input id="admin-reason" maxlength="300" placeholder="예: 반복적인 욕설"></label>
+          <div class="actions wide">
+            <button id="admin-apply" type="button">제재 적용</button>
+            <button id="admin-clear" type="button" class="secondary">제재 해제</button>
+            <button id="admin-lookup" type="button" class="btn-toggle">현재 상태 조회</button>
+          </div>
+        </div>
+        <pre id="admin-result" class="raw" hidden></pre>
+      </div>
+
+      <div class="card">
+        <div class="heading"><div><small>SCHOOLS</small><h2>학교·학급 접근 권한</h2></div></div>
+        <p class="muted">차단이 허용보다 우선합니다. 학급은 쉼표로 구분해 입력하세요(예: 1-2,1-3).</p>
+        <div class="grid">
+          <label class="wide">학교 이름<input id="school-name" maxlength="60" placeholder="예: 중계중학교"></label>
+          <label>정책<select id="school-policy">
+            <option value="allowed">조회 허용</option>
+            <option value="blocked">조회 차단</option>
+          </select></label>
+          <label class="wide">학급 목록(선택)<input id="school-classes" placeholder="1-2,1-3"></label>
+          <div class="actions wide">
+            <button id="school-add" type="button">추가</button>
+            <button id="school-refresh" type="button" class="btn-toggle">새로고침</button>
+          </div>
+        </div>
+        <div id="school-list" class="list-block"></div>
+      </div>
+
+      <div class="card">
+        <div class="heading"><div><small>ROLES</small><h2>역할 확인</h2></div></div>
+        <div class="grid">
+          <label class="wide">UID<input id="role-uid" placeholder="Firebase Auth UID"></label>
+          <div class="actions wide"><button id="role-check" type="button" class="btn-toggle">역할 조회</button></div>
+        </div>
+        <pre id="role-result" class="raw" hidden></pre>
+      </div>
+    </section>
+
+    <!-- 탭 4: 메신저 관리자 설정 (admin 전용) -->
+    <section id="tab-messenger" class="tab-content" data-role="admin">
+      <div class="card">
+        <div class="heading"><div><small>ADMINS</small><h2>관리자 이름</h2></div></div>
+        <p class="muted">이 목록은 메신저에서 관리자를 <b>표시</b>하기 위한 값입니다. 실제 권한은 <code>roles/{uid}</code> 로만 판단합니다.</p>
+        <div class="grid">
+          <label class="wide">이름<input id="messenger-name" maxlength="40" placeholder="예: 정재윤"></label>
+          <div class="actions wide"><button id="messenger-add" type="button">추가</button></div>
+        </div>
+        <ul id="messenger-list" class="chip-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="heading"><div><small>ALLOWED CHATS</small><h2>자동 응답 대상 채팅방</h2></div></div>
+        <p class="muted">등록된 채팅방에만 자동 응답합니다. 비어 있으면 아무 방에도 응답하지 않습니다.</p>
+        <div class="grid">
+          <label>채팅방 ID<input id="chat-id" maxlength="120" placeholder="relay 가 보내는 chatId"></label>
+          <label>표시 이름<input id="chat-name" maxlength="60" placeholder="예: 1-2 단체방"></label>
+          <div class="actions wide"><button id="chat-add" type="button">채팅방 등록</button></div>
+        </div>
+        <div id="chat-list" class="list-block"></div>
+      </div>
+
+      <div class="card">
+        <div class="heading"><div><small>EXCLUSIONS</small><h2>제외 사용자 · 제외 날짜</h2></div></div>
+        <div class="grid">
+          <label>제외 식별자(발신자/채팅방)<input id="excluded-user" maxlength="120" placeholder="예: 홍길동 또는 chatId"></label>
+          <div class="actions"><button id="excluded-user-add" type="button">제외 추가</button></div>
+          <label>제외 날짜(KST)<input id="excluded-date" type="date"></label>
+          <div class="actions"><button id="excluded-date-add" type="button">날짜 추가</button></div>
+        </div>
+        <div id="excluded-list" class="list-block"></div>
+      </div>
+
+      <div class="card">
+        <div class="heading"><div><small>COMMANDS</small><h2>명령어 기본 설정</h2></div></div>
+        <div class="grid">
+          <label class="wide">학교 이름<input id="cmd-school" maxlength="60" placeholder="예: 중계중학교"></label>
+          <label>학년<input id="cmd-grade" type="number" min="1" max="3" value="1"></label>
+          <label>반<input id="cmd-class" type="number" min="1" max="30" value="2"></label>
+          <label class="wide">지역 코드(선택)<input id="cmd-local-code" type="number" min="0" value="0"></label>
+          <label class="wide">학교 코드(선택)<input id="cmd-school-code" type="number" min="0" value="0"></label>
+          <div class="actions wide"><button id="cmd-save" type="button">저장</button></div>
+        </div>
+        <pre id="cmd-result" class="raw" hidden></pre>
+      </div>
+    </section>
+
+    <!-- 탭 5: Log (admin 전용) -->
+    <section id="tab-logs" class="tab-content" data-role="admin">
+      <div class="card">
+        <div class="heading">
+          <div><small>COMMAND LOG</small><h2>명령어 실행 로그</h2></div>
+          <button id="logs-refresh" type="button" class="btn-toggle">새로고침</button>
+        </div>
+        <div class="grid">
+          <label>명령어<input id="logs-filter-command" maxlength="30" placeholder="/오늘시간표"></label>
+          <label>발신자<input id="logs-filter-sender" maxlength="40" placeholder="이름"></label>
+          <label>결과<select id="logs-filter-status">
+            <option value="">전체</option>
+            <option value="success">성공</option>
+            <option value="denied">권한 없음</option>
+            <option value="error">오류</option>
+            <option value="skipped">건너뜀</option>
+          </select></label>
+          <label>날짜<input id="logs-filter-date" type="date"></label>
+        </div>
+        <div id="logs-list" class="list-block"><div class="muted center">로그를 불러오는 중입니다…</div></div>
+        <div class="actions">
+          <button id="logs-more" type="button" class="btn-toggle" hidden>더 보기</button>
+        </div>
+        <pre id="logs-detail" class="raw" hidden></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>학급 자동 응답 시스템 v2 · Firebase Auth + RTDB + Termux API</span>
+    <span id="api-base-label" class="muted"></span>
+  </footer>
+
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

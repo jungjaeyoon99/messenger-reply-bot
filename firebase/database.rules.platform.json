@@ -1,0 +1,81 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "roles": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "root.child('roles').child(auth.uid).val() === 'admin'",
+        ".validate": "newData.isString() || newData.hasChildren(['role'])"
+      }
+    },
+
+    "restrictions": {
+      "banned": {
+        "$uid": {
+          ".read": "auth.uid === $uid || root.child('roles').child(auth.uid).val() === 'admin'",
+          ".write": "root.child('roles').child(auth.uid).val() === 'admin'"
+        }
+      },
+      "timeout": {
+        "$uid": {
+          ".read": "auth.uid === $uid || root.child('roles').child(auth.uid).val() === 'admin'",
+          ".write": "root.child('roles').child(auth.uid).val() === 'admin' || root.child('roles').child(auth.uid).val() === 'hrtc'",
+          ".validate": "newData.hasChild('reason')"
+        }
+      }
+    },
+
+    "serverLogs": {
+      ".read": "root.child('roles').child(auth.uid).val() === 'admin'",
+      ".write": false
+    },
+
+    "deviceStatus": {
+      ".read": "auth != null",
+      ".write": false
+    },
+
+    "autoReply": {
+      ".read": "root.child('roles').child(auth.uid).val() === 'admin'",
+      ".write": "root.child('roles').child(auth.uid).val() === 'admin'"
+    },
+
+    "commandSettings": {
+      ".read": "auth != null",
+      ".write": "root.child('roles').child(auth.uid).val() === 'admin'"
+    },
+
+    "setting": {
+      ".read": "auth != null",
+      ".write": "root.child('roles').child(auth.uid).val() === 'admin'"
+    },
+
+    "schoolSettings": {
+      ".read": "auth != null",
+      ".write": "root.child('roles').child(auth.uid).val() === 'admin'"
+    },
+
+    "users": {
+      "$uid": {
+        ".read": "auth.uid === $uid || root.child('roles').child(auth.uid).val() === 'admin'",
+        ".write": "auth.uid === $uid || root.child('roles').child(auth.uid).val() === 'admin'"
+      }
+    },
+
+    "blockedUsers": {
+      ".read": "root.child('roles').child(auth.uid).val() === 'admin'",
+      ".write": "root.child('roles').child(auth.uid).val() === 'admin'"
+    },
+
+    "timetableLogs": {
+      "$uid": {
+        ".read": "auth.uid === $uid || root.child('roles').child(auth.uid).val() === 'admin'",
+        "$logId": {
+          ".write": "auth.uid === $uid"
+        }
+      }
+    }
+  }
+}

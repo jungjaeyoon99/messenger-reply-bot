@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+server/.env
+server/.data/
+.data/
+
+# Firebase credentials - never commit
+service-account*.json
+*-service-account*.json
+!service-account.example.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
