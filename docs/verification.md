@@ -3,7 +3,7 @@
 ## 한 것
 
 - 서버 전체 import 및 라우트 등록 확인 (FastAPI `app.routes` 26개).
-- `server/tests/test_smoke.py` — Firebase 를 스텁으로 바꾼 상태에서 11개 시나리오 통과:
+- `server/tests/test_smoke.py` — Firebase 를 스텁으로 바꾼 상태에서 **19개 시나리오 전부 통과**:
   - `/api/health` 200
   - `X-API-Key` 없으면 401
   - `/help` 응답에 명령어 목록 포함
@@ -14,6 +14,13 @@
   - `/시험범위` 가 가장 가까운 시험과 범위 출력
   - 명령어가 아닌 메시지는 무시(`handled:false`)
   - `/api/teachers/timetable` → 501
+  - `/api/schedules` 토큰 없으면 401
+  - 일반 사용자 일정 생성 성공 + `authorUid` 저장
+  - 다른 사용자의 일정 수정 → 403, admin 수정 → 200
+  - 삭제 시 `deleted` + `isDeleted` 동시 기록(soft delete)
+  - 복구는 admin 만 가능, 일반 사용자 요청 → 403
+- `web/assets/js` 11개 모듈 모두 `node --check` 문법 검사 통과.
+- `ui.js` 로직 테스트 10개 통과 (오늘/D-3/D-10/지난 날짜 분류, 이메일 앞 4자리, URL 안전성, 경과 시간 표기).
 - 두 Firebase rules 초안의 JSON 유효성.
 - pycomcigan 1.4.1 wheel 소스로 실제 생성자/속성 시그니처 확인.
 

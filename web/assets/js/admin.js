@@ -1,4 +1,4 @@
-import { ref, get, set, update, remove, push, onValue } from
+import { ref, get, set, update, onValue } from
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { platformDb } from "./firebase.js";
 import { APP_CONFIG } from "./config.js";
@@ -38,6 +38,18 @@ async function lookupUser() {
   }
 }
 
+async function targetRole(uid) {
+  try {
+    const snapshot = await get(ref(platformDb, `${APP_CONFIG.paths.roles}/${uid}`));
+    const value = snapshot.val();
+    if (typeof value === "string") return value.trim().toLowerCase();
+    if (value && typeof value === "object") return String(value.role || "").toLowerCase();
+  } catch (error) {
+    console.warn("target role lookup failed", error);
+  }
+  return "";
+}
+
 async function applySanction() {
   if (!guard()) return;
   const uid = $("admin-uid").value.trim();
@@ -47,6 +59,10 @@ async function applySanction() {
   if (!uid) return toast("대상 UID를 입력하세요.", true);
   if (kind === "banned" && !canBan()) return toast("밴은 관리자만 가능합니다.", true);
   if (kind === "timeout" && !canTimeout()) return toast("타임아웃 권한이 없습니다.", true);
+
+  const role = await targetRole(uid);
+  if (role === "admin") return toast("관리자 계정은 제재할 수 없습니다.", true);
+  if (role === "hrtc" && !canBan()) return toast("담임교사(hrtc) 계정은 관리자만 제재할 수 있습니다.", true);
 
   const now = Date.now();
   const payload = {

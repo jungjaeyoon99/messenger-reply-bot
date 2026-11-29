@@ -251,7 +251,22 @@ async function restore(item) {
   }
 }
 
+async function roleOf(uid) {
+  try {
+    const snapshot = await get(ref(platformDb, `${APP_CONFIG.paths.roles}/${uid}`));
+    const value = snapshot.val();
+    if (typeof value === "string") return value.trim().toLowerCase();
+    if (value && typeof value === "object") return String(value.role || "").toLowerCase();
+  } catch (error) {
+    console.warn("role lookup failed", error);
+  }
+  return "";
+}
+
 async function sanction(uid, kind) {
+  const role = await roleOf(uid);
+  if (role === "admin") return toast("관리자 계정은 제재할 수 없습니다.", true);
+  if (role === "hrtc" && !canBan()) return toast("담임교사(hrtc) 계정은 관리자만 제재할 수 있습니다.", true);
   const target = prompt(
     kind === "banned"
       ? "밴 사유를 입력하세요 (관리자만 가능)"
