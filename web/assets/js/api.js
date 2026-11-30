@@ -1,5 +1,5 @@
 import { platformAuth } from "./firebase.js";
-import { apiUrl } from "./config.js";
+import { APP_CONFIG, apiUrl } from "./config.js";
 
 async function currentToken() {
   const user = platformAuth.currentUser;
@@ -35,6 +35,29 @@ export async function apiFetch(path, options = {}) {
     throw error;
   }
   return payload;
+}
+
+/* --- Availability helpers ---------------------------------------------
+   APP_CONFIG.apiBase is empty until the Termux API is exposed (Cloudflare
+   Tunnel). With an empty base every request goes to the static host and dies
+   with a 404, so callers use hasApiBase() to skip the doomed round-trip and
+   isApiFallbackError() to decide whether a failure means "no server here"
+   (safe to fall back to Firebase RTDB) or "the server answered and refused"
+   (surface the real error). */
+
+export function hasApiBase() {
+  return Boolean(String(APP_CONFIG.apiBase || "").trim());
+}
+
+export function isApiFallbackError(error) {
+  if (!error) return false;
+  if (typeof error.status === "number") {
+    /* 404 / 405: the static host (or a proxy) has no such route.
+       501: the endpoint exists but is not implemented. */
+    return [404, 405, 501].includes(error.status);
+  }
+  /* fetch() itself failed — offline, DNS, CORS, connection reset. */
+  return error.name === "TypeError" || error instanceof TypeError;
 }
 
 export const Api = {

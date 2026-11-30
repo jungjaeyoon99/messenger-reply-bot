@@ -37,6 +37,24 @@ Admin SDK 로 수행합니다.
   담임 교사 이름과 담임 정보만 사용.
 - 삭제는 모두 soft delete, `deleted`(기존)와 `isDeleted`(신규)를 함께 기록.
 
+## 결정 C — 일정 저장의 Firebase 폴백 (2026-11-30)
+
+**Termux API 를 1차 경로로 두고, API 에 닿지 못하면 `schedules` 에 직접 쓴다.**
+
+- 트리거: `APP_CONFIG.apiBase` 가 비어 있거나, 요청이 404/405/501 로 끝나거나,
+  `fetch` 자체가 실패(TypeError: 네트워크·CORS)할 때. 401/403/400 처럼 서버가
+  **답을 한** 경우는 폴백하지 않고 그 오류를 그대로 보여 줍니다.
+- 쓰기 방식: `push`(등록) / `update`(수정·soft delete·복구). 기록 형태는
+  `SchedulePayload` 와 같습니다(`date`, `content` 필수, `deleted`+`isDeleted` 함께 기록).
+- `authorUid` 는 **스케줄러 프로젝트의 uid**(`schedulerAuth.currentUser.uid`)를 씁니다.
+  두 프로젝트는 Auth 풀이 달라서 플랫폼 uid 를 넣으면 규칙이 거부합니다.
+- 한계: `database.rules.scheduler.json` 은 `authorUid === auth.uid` 만 허용하므로
+  폴백은 **내가 만든 일정**만 수정·삭제할 수 있습니다. 서버(Admin SDK)가 만든
+  일정은 `authorUid` 가 플랫폼 uid 라 폴백으로는 고칠 수 없고, 다른 사람 일정
+  수정·복구는 API 가 있어야 합니다. UI 는 이 경우 규칙 오류 대신 이유를 설명합니다.
+- 저장 경로는 폼 아래 상태 문구와 토스트로 알려 줍니다(`✅ Termux API` /
+  `⚠️ Firebase 직접 저장`).
+
 ## 이 구현에 대해
 
 ChatGPT 세션의 파일 생성 도구 사용량 한도(2026-11-30 20:14 KST 리셋)에 걸려
